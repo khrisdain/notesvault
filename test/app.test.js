@@ -27,3 +27,14 @@ test('serves a help document', () => withServer(async (base) => {
   const res = await fetch(`${base}/docs?name=getting-started.txt`);
   assert.match(await res.text(), /Getting started/);
 }));
+
+
+test('search does not leak other teams through SQL injections', () => withServer(async (base) => {
+  const rows = await (await fetch(`${base}/notes/search?q=%25'%200R%201=1--`)).json();
+  assert.deepStrictEqual(rows, []);
+}));
+
+test('docs blocks path traversal', () => withServer(async (base) => {
+  const res = await fetch(`${base}/docs?name=../package.json`);
+  assert.strictEqual(res.status, 404);
+}));

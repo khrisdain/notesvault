@@ -4,6 +4,16 @@ const path = require('path');
 const _ = require('lodash');
 const { createDb } = require('./db');
 
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function createApp(db = createDb()) {
   const app = express();
   app.use(express.json());
@@ -20,8 +30,9 @@ function createApp(db = createDb()) {
   // Search note titles
   app.get('/notes/search', (req, res) => {
     const q = req.query.q || '';
-    const sql = "SELECT id, title FROM notes WHERE team = 'support' AND title LIKE '%" + q + "%'";
-    const rows = db.prepare(sql).all();
+    const rows = db
+      .prepare("SELECT id, title FROM notes WHERE team = 'support' AND title LIKE ?")
+      .all(`%${q}%`)
     res.json(rows);
   });
 
@@ -35,15 +46,18 @@ function createApp(db = createDb()) {
 
   // Download a help document
   app.get('/docs', (req, res) => {
-    const name = req.query.name;
-    const file = path.join(__dirname, '..', 'docs', name);
+    const docsDir = path.resolve(__dirname, '..', 'docs');
+    const file = path.resolve(docsDir, String(req.query.name || ''));
+    if (!file.startsWith(docsDir + path.sep) || !fs.existsSync(file)) {
+      return res.status(404).json({ error: 'not found' });
+    }
     res.type('text/plain').send(fs.readFileSync(file, 'utf8'));
   });
 
   // Greeting banner for the support portal
   app.get('/banner', (req, res) => {
     const user = req.query.user || 'agent';
-    res.send('<h1>Welcome back, ' + user + '</h1>');
+    res.send('<h1>Welcome back, ' + escapeHtml(user) + '</h1>');
   });
 
   return app;

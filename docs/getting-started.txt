@@ -1,0 +1,3 @@
+Getting started
+
+Call GET /notes?team=support to list notes.

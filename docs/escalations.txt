@@ -1,0 +1,3 @@
+Escalations
+
+Tier 2 owns anything open longer than 24 hours.
